@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { EngineSettings, EngineTeam, engine } from '@/lib/engineApi';
-import { Lock, Unlock, ShieldCheck, UserPlus, Trash2, FlaskConical } from 'lucide-react';
+import { Lock, Unlock, ShieldCheck, UserPlus, Trash2 } from 'lucide-react';
 
 const SettingsTab: React.FC<{
   settings: EngineSettings;
@@ -14,7 +14,6 @@ const SettingsTab: React.FC<{
   const [name, setName] = useState('');
   const [role, setRole] = useState<'admin' | 'agent'>('agent');
   const [teamErr, setTeamErr] = useState('');
-  const [msg, setMsg] = useState('');
 
   const unlocked = settings?.mandate_marketing_unlocked;
 
@@ -34,9 +33,6 @@ const SettingsTab: React.FC<{
     if (!confirm('Remove this team member?')) return;
     await engine('remove_team', { id }); reload();
   };
-
-  const seedDemo = async () => { setMsg(''); await engine('seed_demo', {}); setMsg('Demo homes added.'); reload(); };
-  const removeDemo = async () => { setMsg(''); await engine('remove_demo', {}); setMsg('Demo homes removed.'); reload(); };
 
   return (
     <div className="max-w-3xl space-y-10">
@@ -97,20 +93,6 @@ const SettingsTab: React.FC<{
         </div>
         {teamErr && <p className="text-[#E07a5f] text-xs mt-2">{teamErr}</p>}
         <p className="text-[10px] text-[#F8F6F3]/40 mt-2">The person must have registered an account first; there is no public sign-up to the engine.</p>
-      </div>
-
-      {/* Demo data */}
-      <div className="border border-[#F8F6F3]/10 p-6">
-        <div className="flex items-center gap-3 mb-3"><FlaskConical size={18} className="text-[#C9A961]" /><h3 className="font-serif text-xl">Demonstration data</h3></div>
-        <p className="text-sm text-[#F8F6F3]/65 leading-relaxed mb-4">
-          Clearly-flagged DEMO homes for the first walkthrough. They are placeholders - never real homes sold - and
-          should be removed before launch.
-        </p>
-        <div className="flex gap-3 flex-wrap">
-          <button onClick={seedDemo} className="bg-[#C9A961] text-[#1F1F1F] px-5 py-2.5 text-xs tracking-[0.18em] uppercase font-medium hover:bg-[#d8b977]">Add demo homes</button>
-          <button onClick={removeDemo} className="px-5 py-2.5 text-xs tracking-[0.18em] uppercase text-[#E07a5f] border border-[#E07a5f]/40 hover:bg-[#E07a5f]/10">Remove all demo data</button>
-        </div>
-        {msg && <p className="text-[#9DC183] text-xs mt-3">{msg}</p>}
       </div>
     </div>
   );

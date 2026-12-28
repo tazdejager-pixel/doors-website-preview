@@ -133,7 +133,7 @@ const OverviewTab: React.FC<{ ov: Overview; go: (t: Tab) => void }> = ({ ov, go 
       </div>
       {demoCount > 0 && (
         <div className="mt-6 bg-[#E07a5f]/10 border border-[#E07a5f]/30 p-4 text-sm text-[#F8F6F3]/70">
-          {demoCount} demonstration {demoCount === 1 ? 'home is' : 'homes are'} loaded. Remove them from Settings before launch.
+          {demoCount} demonstration {demoCount === 1 ? 'home is' : 'homes are'} loaded. Remove them from Listings before launch.
         </div>
       )}
     </div>
