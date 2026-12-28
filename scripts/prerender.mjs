@@ -169,6 +169,9 @@ async function main() {
   const built = readFileSync(shellPath, 'utf8');
   if (!/<div id="root"><\/div>/.test(built)) fail('dist/index.html is not the empty shell (already prerendered?).');
   if (!/application\/ld\+json/.test(built)) fail('the site graph is missing from index.html.');
+  // Every page is made from this shell, so one check covers them all. A policy only covers what follows it.
+  const policyAt = built.indexOf('http-equiv="Content-Security-Policy"');
+  if (policyAt < 0 || policyAt > built.indexOf('<script')) fail('the content security policy is missing, or comes after a script.');
   const bare = stripRouteTags(built);
 
   // Private routes and the 404 page: the shell, noindex, own title.
