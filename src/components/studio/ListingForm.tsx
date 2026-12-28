@@ -15,6 +15,8 @@ const blank: EngineProperty = {
 
 const USE = 'Please use one that starts with https://www.doors-properties.com/ or images/.';
 
+const tidy = (lines?: string[] | null) => lines && lines.map((s) => s.trim()).filter(Boolean);
+
 // The home as it should be saved, or the sentence to show. An address the home already had is left
 // alone, so an older home can still be edited.
 const checkMedia = (p: EngineProperty, had?: EngineProperty | null): EngineProperty | string => {
@@ -25,7 +27,10 @@ const checkMedia = (p: EngineProperty, had?: EngineProperty | null): EnginePrope
   const gallery = (p.gallery || []).map((g) => (had?.gallery?.includes(g) ? g : mediaAddress(g, PHOTO_HOSTS)));
   const line = gallery.indexOf(null);
   if (line >= 0) return `Line ${line + 1} of the gallery cannot be used. ${USE}`;
-  return { ...p, image_url: image, video_url: video, gallery: p.gallery && (gallery as string[]) };
+  return {
+    ...p, image_url: image, video_url: video, gallery: p.gallery && tidy(gallery as string[]),
+    character: tidy(p.character), specifics: tidy(p.specifics),
+  };
 };
 
 const ListingForm: React.FC<{
@@ -38,8 +43,8 @@ const ListingForm: React.FC<{
   const [err, setErr] = useState('');
 
   const set = (k: keyof EngineProperty, v: any) => setP((s) => ({ ...s, [k]: v }));
-  const setList = (k: keyof EngineProperty, v: string) =>
-    set(k, v.split('\n').map((s) => s.trim()).filter(Boolean));
+  // Kept as typed, so Enter starts a new line; empty lines are dropped on saving.
+  const setList = (k: keyof EngineProperty, v: string) => set(k, v.split('\n'));
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
