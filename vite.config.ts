@@ -1,20 +1,19 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react-swc";
 import path from "path";
+import { FILM_HOSTS, PHOTO_HOSTS, SUPABASE } from "./src/lib/mediaHosts";
 
 // Content security policy: the only places a page may load from or send to. Written into every page
-// at build. The dev server is left out because its hot reload needs inline scripts. A listing photo
-// or video on a new host shows blank until that host is added here.
-const SUPABASE = "https://stgpdnxengnhsliqwavh.supabase.co";
+// at build. The dev server is left out because its hot reload needs inline scripts. The photo
+// and film addresses come from src/lib/mediaHosts.ts, which the studio's listing form also uses.
 const CSP = [
   "default-src 'none'",
   "script-src 'self'",
   // Inline styles are needed: the prerendered pages and the pop-up components carry them.
   "style-src 'self' 'unsafe-inline'",
   "font-src 'self'",
-  // cloudfront and gtv-videos-bucket are where two older listings keep their photos and videos.
-  `img-src 'self' data: ${SUPABASE} https://d64gsuwffb70l.cloudfront.net`,
-  `media-src 'self' ${SUPABASE} https://commondatastorage.googleapis.com/gtv-videos-bucket/`,
+  `img-src 'self' data: ${PHOTO_HOSTS.join(" ")}`,
+  `media-src 'self' ${FILM_HOSTS.join(" ")}`,
   `connect-src ${SUPABASE}`,
   "form-action 'self'",
   "base-uri 'none'",

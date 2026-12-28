@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { EngineProperty, DISCRETION_LABELS, STAGES } from '@/lib/engineApi';
+import { FILM_HOSTS, PHOTO_HOSTS, mediaAddress } from '@/lib/mediaHosts';
 
 const field = 'w-full bg-[#1F1F1F] border border-[#F8F6F3]/15 px-3 py-2 text-sm focus:border-[#C9A961] outline-none text-[#F8F6F3]';
 const lbl = 'block text-[10px] tracking-[0.2em] uppercase text-[#F8F6F3]/45 mb-1.5';
@@ -10,6 +11,21 @@ const blank: EngineProperty = {
   image_url: '', video_url: '', character: [], gallery: [], specifics: [],
   discretion_level: 'public-curated', pipeline_stage: 'mandate_won', status: 'available',
   is_published: true,
+};
+
+const USE = 'Please use one that starts with https://www.doors-properties.com/ or images/.';
+
+// The home as it should be saved, or the sentence to show. An address the home already had is left
+// alone, so an older home can still be edited.
+const checkMedia = (p: EngineProperty, had?: EngineProperty | null): EngineProperty | string => {
+  const image = p.image_url === had?.image_url ? p.image_url : mediaAddress(p.image_url, PHOTO_HOSTS);
+  if (image === null && p.image_url) return `The hero image address cannot be used. ${USE}`;
+  const video = p.video_url === had?.video_url ? p.video_url : mediaAddress(p.video_url, FILM_HOSTS);
+  if (video === null && p.video_url) return `The video tour address cannot be used. Please use one that starts with https://www.doors-properties.com/.`;
+  const gallery = (p.gallery || []).map((g) => (had?.gallery?.includes(g) ? g : mediaAddress(g, PHOTO_HOSTS)));
+  const line = gallery.indexOf(null);
+  if (line >= 0) return `Line ${line + 1} of the gallery cannot be used. ${USE}`;
+  return { ...p, image_url: image, video_url: video, gallery: p.gallery && (gallery as string[]) };
 };
 
 const ListingForm: React.FC<{
@@ -29,8 +45,10 @@ const ListingForm: React.FC<{
     e.preventDefault();
     setErr('');
     if (!p.ref || !p.title || !p.price_band) { setErr('Reference, title and price band are required.'); return; }
+    const ready = checkMedia(p, initial);
+    if (typeof ready === 'string') { setErr(ready); return; }
     setBusy(true);
-    const r = await onSave(p);
+    const r = await onSave(ready);
     setBusy(false);
     if (typeof r === 'string') setErr(r);
   };
@@ -101,7 +119,7 @@ const ListingForm: React.FC<{
         </div>
       </div>
 
-      {err && <p className="text-[#E07a5f] text-xs">{err}</p>}
+      {err && <p role="alert" className="text-[#E07a5f] text-xs">{err}</p>}
 
       <div className="flex gap-3 pt-2">
         <button disabled={busy} className="bg-[#C9A961] text-[#1F1F1F] px-6 py-2.5 text-xs tracking-[0.2em] uppercase font-medium hover:bg-[#d8b977] disabled:opacity-50">

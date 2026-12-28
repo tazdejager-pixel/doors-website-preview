@@ -15,8 +15,8 @@ const PUBLIC_COLUMNS =
   'id,ref,title,area,price_band,size_sqm,erf_sqm,bedrooms,bathrooms,summary,image_url,' +
   'video_url,character,gallery,specifics,discretion_level,status,is_published,is_demo,created_at';
 
-// Local images are stored relative (e.g. "images/foo.jpg"); resolve against the
-// app base path. Remote (http) images pass through untouched.
+// Local images and films are stored relative (e.g. "images/foo.jpg"); resolve against the
+// app base path. Remote (http) ones pass through untouched.
 const resolveImg = (u?: string | null): string => {
   if (!u) return '';
   return /^https?:\/\//.test(u) ? u : `${BASE}${u.replace(/^\//, '')}`;
@@ -32,7 +32,7 @@ export function mapRow(r: Record<string, any>): DoorsProperty {
     bedrooms: r.bedrooms ?? 0,
     summary: r.summary ?? '',
     image: resolveImg(r.image_url),
-    video: r.video_url ?? undefined,
+    video: resolveImg(r.video_url) || undefined,
     character: r.character ?? undefined,
     isShowcase: r.is_demo === true,
     private: r.discretion_level === 'fully-private',

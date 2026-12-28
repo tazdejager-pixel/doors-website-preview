@@ -22,14 +22,17 @@ const Studio: React.FC = () => {
   const [ov, setOv] = useState<Overview | null>(null);
   const [notTeam, setNotTeam] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [tab, setTab] = useState<Tab>('overview');
 
   const load = useCallback(async () => {
     const { data, error } = await engine<Overview>('overview');
     if (error === 'not_team' || (data as any)?.error === 'not_team') { setNotTeam(true); setLoading(false); return; }
-    if (error && !data) { setLoading(false); return; }
+    // A failed load carries the error in data, never the studio's lists.
+    if (error || !data) { setFailed(true); setLoading(false); return; }
+    setFailed(false);
     setNotTeam(false);
-    setOv(data!);
+    setOv(data);
     setLoading(false);
   }, []);
 
@@ -43,7 +46,13 @@ const Studio: React.FC = () => {
   }
   if (!user) return <StudioAuth />;
   if (notTeam) return <StudioAuth notTeam />;
-  if (!ov) return <StudioAuth notTeam />;
+  if (failed || !ov) return (
+    <div className="min-h-screen bg-[#1F1F1F] text-[#F8F6F3] flex flex-col items-center justify-center gap-6 px-6 text-center">
+      <p role="alert" className="font-serif text-2xl font-light">The studio did not open. Please try again.</p>
+      <button onClick={load} className="bg-[#C9A961] text-[#1F1F1F] px-6 py-2.5 text-xs tracking-[0.2em] uppercase font-medium hover:bg-[#d8b977]">Try again</button>
+      <button onClick={() => signOut()} className="text-xs tracking-[0.18em] uppercase text-[#F8F6F3]/40 hover:text-[#F8F6F3]">Sign out</button>
+    </div>
+  );
 
   const nav: { key: Tab; label: string; icon: React.ReactNode; admin?: boolean }[] = [
     { key: 'overview', label: 'Overview', icon: <LayoutGrid size={16} /> },
