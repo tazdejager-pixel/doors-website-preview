@@ -1,14 +1,29 @@
 // DOORS private engine - single edge function behind the studio.
 // Invoked by the frontend via supabase.functions.invoke('doors-engine', { body: { action, payload } }).
 // Auth model: the caller's JWT identifies the user; team membership (doors_team)
-// gates every action except whoami. Data access uses the service_role key, so
+// gates every action except whoami. Data access uses a secret key, so
 // this function is the ONLY writer to the studio-managed tables.
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
-const ANON_KEY = Deno.env.get('SUPABASE_ANON_KEY')!;
-const SERVICE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+
+// Supabase hands a function its new-style keys as one JSON list, by name. This function has its own
+// secret key, 'doors_engine', so it can be replaced without touching anything else. Until that key
+// exists the project's 'default' key is used, and failing that the single-key setting used before.
+const SECRET_KEY_NAME = 'doors_engine';
+const pickKey = (list: string, single: string, ...names: string[]): string => {
+  let keys: Record<string, unknown> = {};
+  try {
+    keys = JSON.parse(Deno.env.get(list) ?? '{}') ?? {};
+  } catch {
+    console.error(`doors-engine: ${list} is not readable`); // the reason could quote a key, so it is not logged
+  }
+  for (const name of names) if (typeof keys[name] === 'string' && keys[name]) return keys[name] as string;
+  return Deno.env.get(single)!;
+};
+const PUBLIC_KEY = pickKey('SUPABASE_PUBLISHABLE_KEYS', 'SUPABASE_ANON_KEY', 'default');
+const SERVICE_KEY = pickKey('SUPABASE_SECRET_KEYS', 'SUPABASE_SERVICE_ROLE_KEY', SECRET_KEY_NAME, 'default');
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -45,7 +60,7 @@ Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get('Authorization') ?? '';
     // Identify the caller from their JWT.
-    const userClient = createClient(SUPABASE_URL, ANON_KEY, {
+    const userClient = createClient(SUPABASE_URL, PUBLIC_KEY, {
       global: { headers: { Authorization: authHeader } },
       auth: { persistSession: false },
     });
