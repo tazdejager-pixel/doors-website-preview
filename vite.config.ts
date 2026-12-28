@@ -8,7 +8,8 @@ export default defineConfig(({ mode }) => ({
   // builds with VITE_BASE=/doors-website-preview/ so assets resolve under the subpath.
   base: process.env.VITE_BASE || "/",
   server: {
-    host: "::",
+    // This computer only: Vite 5 has known flaws when its dev server is open to the network.
+    host: "localhost",
     port: 8080,
   },
   plugins: [
